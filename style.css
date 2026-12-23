@@ -44,3 +44,9 @@ body.touch-mode #game .status{bottom:max(35px,env(safe-area-inset-bottom));font-
 body.touch-mode #game .crosshair{font-size:18px;opacity:.8}
 body.panel-open #game .touch-guide,body.board-view #game .touch-guide,body.menu-open #game .touch-guide{display:none!important}
 #game .viewport canvas{cursor:crosshair;user-select:none;-webkit-user-select:none}
+
+
+/* Na simulação física, o cenário é o painel de trabalho. */
+body.physical-mode #tools .tabs,body.physical-mode #tools .inventory-section{display:none!important}
+body.physical-mode #tools{max-width:390px}
+body.physical-mode #aim{font-size:13px;background:#17221bd9;color:#f4eedc}
