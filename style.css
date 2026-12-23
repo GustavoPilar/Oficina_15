@@ -50,3 +50,7 @@ body.panel-open #game .touch-guide,body.board-view #game .touch-guide,body.menu-
 body.physical-mode #tools .tabs,body.physical-mode #tools .inventory-section{display:none!important}
 body.physical-mode #tools{max-width:390px}
 body.physical-mode #aim{font-size:13px;background:#17221bd9;color:#f4eedc}
+
+/* GPU scene behind the transparent interaction overlay. */
+#gpu {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+#world {position:absolute;inset:0;background:transparent!important;}

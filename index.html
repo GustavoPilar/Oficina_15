@@ -1,6 +1,6 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Oficina 15 | Simulador de Marcenaria</title><meta name="description" content="Aprenda marcenaria fabricando móveis em uma oficina virtual."><link rel="stylesheet" href="style.css?v=realism2"></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Oficina 15 | Simulador de Marcenaria</title><meta name="description" content="Aprenda marcenaria fabricando móveis em uma oficina virtual."><link rel="stylesheet" href="style.css?v=webgl3"></head><body>
 <main id="game" aria-label="Oficina virtual">
-<div class="viewport" id="viewport"><canvas id="world" aria-label="Ambiente 3D interativo da oficina"></canvas><div class="crosshair" id="crosshair">+</div>
+<div class="viewport" id="viewport"><canvas id="gpu" aria-hidden="true"></canvas><canvas id="world" aria-label="Ambiente 3D interativo da oficina"></canvas><div class="crosshair" id="crosshair">+</div>
 <div class="hud"><div class="hud-brand"><span class="logo">▰</span><div><b>OFICINA<span>15</span></b><small>OFICINA VIRTUAL</small></div></div><div class="hud-actions"><button id="boardBtn" title="Consultar o quadro da oficina">▤ <span>Quadro</span></button><button id="inventoryBtn" title="Inventário (I)">▣ <span>Peças</span> <b id="hudCount">0</b></button><button id="camera" title="Alternar câmera">◎ <span>Vista</span></button><button id="fullscreen" title="Tela cheia" aria-label="Tela cheia">⛶</button><button id="reset" title="Reiniciar missão" aria-label="Reiniciar missão">↻</button></div></div>
 <div class="status" id="aim" role="status">Aponte para o quadro da missão e pressione E</div><div class="board-controls" id="boardControls" hidden><button id="boardClose">Voltar à oficina · Esc</button></div>
 <div id="joystick" class="joystick" hidden aria-hidden="true"><div id="joystickKnob"></div></div>
@@ -9,5 +9,5 @@
 </div>
 <aside class="tools tool-overlay" id="tools" hidden aria-label="Estação de trabalho"><div class="overlay-header"><div class="sectiontag">ESTAÇÃO DE TRABALHO</div><button id="closeTools" aria-label="Fechar estação">✕</button></div><div class="tabs" id="tabs"><button data-mode="measure">▱ Medir</button><button data-mode="cut">✂ Cortar</button><button data-mode="assemble">▣ Montar</button><button data-mode="evaluate">✓ Avaliar</button></div><div id="panel"></div><div class="inventory-section"><div class="benchhead"><div><b>Inventário</b><small id="pieceCount">0 peças cortadas</small></div><button class="ghost" id="undo">Desfazer corte</button></div><div id="inventory"></div></div></aside>
 <canvas id="blue" width="460" height="350" hidden></canvas><div id="steps" hidden></div></main>
-<div id="toast" role="status"></div><script src="game.js?v=realism2"></script></body></html>
+<div id="toast" role="status"></div><script src="renderer.js?v=webgl3"></script><script src="game.js?v=webgl3"></script></body></html>
 
