@@ -3,14 +3,13 @@ const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)
 const slots=[{name:'Base',w:400,h:250},{name:'Lateral esquerda',w:270,h:250},{name:'Lateral direita',w:270,h:250},{name:'Tampo',w:400,h:250}];
 let pieces=[],stock=[{id:1,x:0,y:0,w:1200,h:800}],history=[],next=2,selected=null,slot=0,placed=[null,null,null,null],mode='measure',measured=false,report=null,cutW=400,cutH=250,stockId=1,toastTimer;
 const spawn={x:-.4,y:1.62,z:1.15,yaw:0,pitch:.13}; let cam={...spawn},overview=false,keys={},drag=null,hitStation=null,boardView=false,priorCam=null,boardScreen=null;
-let touchMode=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,stick=null,look=null,axisX=0,axisZ=0,menuOpen=false,lastTap=-Infinity,guideTimer=null;
+let touchMode=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches,stick=null,look=null,axisX=0,axisZ=0,menuOpen=false,lastTap=-Infinity;
 document.body.classList.toggle('touch-mode',touchMode);
-function setTouchMode(value){if(touchMode===value)return;clearInputs();touchMode=value;document.body.classList.toggle('touch-mode',value);lastScene='';if(value)showGuide();}
+function setTouchMode(value){if(touchMode===value)return;clearInputs();touchMode=value;document.body.classList.toggle('touch-mode',value);lastScene='';}
 function resetStick(){stick=null;axisX=axisZ=0;$('joystick').hidden=true;$('joystickKnob').style.transform='translate(-50%,-50%)';}
 function clearInputs(){keys={};resetStick();if(look?.timer)clearTimeout(look.timer);look=null;drag=null;}
 function releasePointer(){if(document.pointerLockElement===world)document.exitPointerLock?.();}
 function setMenu(open){menuOpen=open;document.body.classList.toggle('menu-open',open);if(open){clearInputs();releasePointer();}lastScene='';}
-function showGuide(){if(!touchMode)return;$('touchGuide').hidden=false;clearTimeout(guideTimer);guideTimer=setTimeout(()=>$('touchGuide').hidden=true,3200);}
 
 const boardStation={name:'Quadro do projeto',mode:'board',x:-.4,y:2.1,z:4.12};
 const stations=[boardStation,{name:'Chapas de MDF',mode:'measure',x:-2.45,y:1.15,z:1.3},{name:'Serra de bancada',mode:'cut',x:-1.6,y:1.05,z:-.7},{name:'Bancada de montagem',mode:'assemble',x:1.35,y:1.17,z:.5},{name:'Inspeção final',mode:'evaluate',x:2.55,y:1.2,z:2.25}];
@@ -139,4 +138,4 @@ world.addEventListener('contextmenu',e=>e.preventDefault());
 $('camera').onclick=()=>{setMenu(false);if(boardView)toggleBoard();closeTools();overview=!overview;cam=overview?{x:0,y:2.83,z:-4.05,yaw:0,pitch:-.42}:{...spawn};$('camera').title=overview?'Primeira pessoa':'Visão geral'};
 $('boardBtn').onclick=toggleBoard;$('boardClose').onclick=toggleBoard;$('closeTools').onclick=closeTools;$('inventoryBtn').onclick=()=>{if($('tools').hidden)pickMode('assemble');else closeTools()};
 $('fullscreen').onclick=async()=>{setMenu(false);try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Seu navegador já está usando toda a área disponível.')}catch{toast('Tela cheia indisponível neste navegador.')}};
-renderAll();showGuide();requestAnimationFrame(tick);if(touchMode)toast('Esquerda: mover · Direita: olhar · Segure à direita para abrir o menu.');
+renderAll();requestAnimationFrame(tick);
