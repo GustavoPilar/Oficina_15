@@ -22,3 +22,25 @@ body.panel-open .crosshair,body.panel-open #aim,body.panel-open .mobile-controls
 #toast{z-index:10;bottom:max(75px,env(safe-area-inset-bottom))}
 @media(max-width:650px){.hud{padding: max(10px,env(safe-area-inset-top)) 9px 20px}.hud-brand{gap:6px}.hud-brand b{font-size:15px}.hud-brand small{display:none}.hud-brand .logo{width:25px;height:25px;font-size:18px}.hud-actions{gap:4px}.hud-actions button{padding:7px 8px;font-size:16px}.hud-actions button span{display:none}.hud-actions #hudCount{font-size:10px}.tool-overlay{top:auto;bottom:0;right:0;width:100%;max-height:75%;border-radius:14px 14px 0 0;padding:14px 15px max(16px,env(safe-area-inset-bottom));border-bottom:0}.tool-overlay .tabs{grid-template-columns:repeat(4,1fr);margin:9px 0 14px}.tool-overlay .inventory-section #inventory{grid-template-columns:repeat(3,minmax(0,1fr))}.tool-overlay .stockbox canvas{height:110px}#game .status{bottom: max(120px,calc(env(safe-area-inset-bottom) + 115px));font-size:12px;max-width:80%}#game .mobile-controls{bottom:max(16px,env(safe-area-inset-bottom));left:12px;right:12px}#game .viewbottom{display:none}}
 @media(pointer:coarse){#game .status{bottom:125px}#game .mobile-controls{bottom:max(16px,env(safe-area-inset-bottom))}#game .viewbottom{display:none}}
+
+/* HUD discreto. Controles de toque só aparecem ao encostar na tela. */
+#game .hud{display:none}
+body.menu-open #game .hud{display:flex;justify-content:flex-end;z-index:8;background:transparent;pointer-events:none}
+body.menu-open #game .hud-brand{display:none}
+body.menu-open #game .hud-actions{display:grid;grid-template-columns:1fr;gap:7px;padding:10px;border:1px solid #6d7e6d;background:#16211eec;border-radius:12px;min-width:152px;pointer-events:auto}
+body.menu-open #game .hud-actions button{display:flex;gap:9px;align-items:center;justify-content:flex-start;text-align:left}
+body.menu-open #game .hud-actions button span{display:inline}
+#game .board-controls{display:none!important}
+#game .viewbottom{display:none!important}
+#game .status{bottom:max(26px,env(safe-area-inset-bottom));pointer-events:none;background:#18221acf;border:1px solid #aab8a477;border-radius:5px;max-width:88%;font-size:14px;padding:8px 12px}
+#game .status:empty{display:none}
+body.board-view #game #aim{display:block}
+body.board-view #game #aim:empty{display:none}
+.joystick{position:absolute;width:112px;height:112px;transform:translate(-50%,-50%);border:2px solid #e6efe7a0;background:#1c292b38;border-radius:50%;pointer-events:none;z-index:3;box-shadow:0 1px 14px #1113;touch-action:none}
+.joystick>div{position:absolute;left:50%;top:50%;width:43px;height:43px;border-radius:50%;transform:translate(-50%,-50%);background:#eaf3d29c;border:1px solid #f4f7edde}
+.touch-guide{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-around;pointer-events:none;color:#e3ebdfb0;font-size:13px;text-shadow:0 1px 4px #17221d}
+body:not(.touch-mode) .joystick,body.board-view .joystick,body.panel-open .joystick,body.menu-open .joystick{display:none!important}
+body.touch-mode #game .status{bottom:max(35px,env(safe-area-inset-bottom));font-size:12px}
+body.touch-mode #game .crosshair{font-size:18px;opacity:.8}
+body.panel-open #game .touch-guide,body.board-view #game .touch-guide,body.menu-open #game .touch-guide{display:none!important}
+#game .viewport canvas{cursor:crosshair;user-select:none;-webkit-user-select:none}
