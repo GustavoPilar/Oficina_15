@@ -19,7 +19,7 @@ function createObjectSandbox(){
  const size=.24,half=size/2,mass=6.3,invM=1/mass,invI=6/(mass*size*size);
  const cube={pos:[0,half,2.42],vel:[0,0,0],q:Q4.id(),omega:[0,0,0],sleep:true,quiet:0};
  const corners=[];for(let x of [-half,half])for(let y of [-half,half])for(let z of [-half,half])corners.push([x,y,z]);
- let selected=false,moving=false,crouch=0,manualCrouch=false,accumulator=0,revision=0,baseQ=Q4.id(),angleX=0,angleY=0,distance=1.65;
+ let selected=false,moving=false,crouch=0,manualCrouch=false,accumulator=0,revision=0,baseQ=Q4.id(),angleX=0,angleY=0,angleZ=0,distance=1.65;
  const clampN=(x,l,h)=>Math.min(h,Math.max(l,x));
  const extentY=q=>corners.reduce((m,v)=>Math.max(m,-Q4.rot(q,v)[1]),0);
  function rayHit(origin,dir,max=3){
@@ -36,16 +36,16 @@ function createObjectSandbox(){
  function select(origin,dir){
   if(preview||rayHit(origin,dir,6)===null)return false;
   if(selected)return true;
-  selected=true;moving=false;baseQ=cube.q.slice();angleX=angleY=0;
+  selected=true;moving=false;baseQ=cube.q.slice();angleX=angleY=angleZ=0;
   cube.vel=[0,0,0];cube.omega=[0,0,0];cube.sleep=true;cube.quiet=0;revision++;
   return true;
  }
  function pickCenter(){const c=viewCamera();return select(c.eye,c.b.forward);}
  function rotateAxis(axis,delta){
   if(!selected||!Number.isFinite(delta))return false;
-  if(axis==='X')angleX+=delta;else if(axis==='Y')angleY+=delta;else return false;
+  if(axis==='X')angleX+=delta;else if(axis==='Y')angleY+=delta;else if(axis==='Z')angleZ+=delta;else return false;
   const oldExtent=extentY(cube.q);
-  cube.q=Q4.unit(Q4.mul(Q4.axis([0,1,0],angleY),Q4.mul(Q4.axis([1,0,0],angleX),baseQ)));
+  cube.q=Q4.unit(Q4.mul(Q4.axis([0,1,0],angleY),Q4.mul(Q4.axis([1,0,0],angleX),Q4.mul(Q4.axis([0,0,1],angleZ),baseQ))));
   const floor=extentY(cube.q);
   if(!moving&&cube.pos[1]-oldExtent<.016)cube.pos[1]=floor;
   else cube.pos[1]=Math.max(cube.pos[1],floor);
@@ -63,7 +63,7 @@ function createObjectSandbox(){
  }
  function toggleCrouch(){manualCrouch=!manualCrouch;revision++}
  function reset(){
-  selected=false;moving=false;manualCrouch=false;crouch=0;baseQ=Q4.id();angleX=angleY=0;distance=1.65;
+  selected=false;moving=false;manualCrouch=false;crouch=0;baseQ=Q4.id();angleX=angleY=angleZ=0;distance=1.65;
   cube.pos=[player.x+Math.sin(player.yaw)*2.42,half,player.z+Math.cos(player.yaw)*2.42];cube.vel=[0,0,0];cube.omega=[0,0,0];cube.q=Q4.id();cube.sleep=true;cube.quiet=0;revision++;
  }
  function impulse(r,j){cube.vel=V3.add(cube.vel,V3.mul(j,invM));cube.omega=V3.add(cube.omega,V3.mul(V3.cross(r,j),invI))}
@@ -118,5 +118,5 @@ function createObjectSandbox(){
   return [cube.pos[0]+n[0]*min,cube.pos[2]+n[2]*min];
  }
  return {cube,size,half,corners,aimed,select,pickCenter,rotateAxis,toggleMove,adjustDistance,drop,toggleCrouch,reset,update,collidePlayer,rayHit,
- get selected(){return selected},get moving(){return moving},get angleX(){return angleX},get angleY(){return angleY},get crouch(){return crouch},get revision(){return revision}};
+ get selected(){return selected},get moving(){return moving},get angleX(){return angleX},get angleY(){return angleY},get angleZ(){return angleZ},get crouch(){return crouch},get revision(){return revision}};
 }

@@ -18,3 +18,5 @@ body.object-selected #world{cursor:crosshair}
 @media(max-width:480px){.gizmo-control{min-width:64px;padding:6px 8px;gap:4px}.gizmo-control b{font-size:14px}}
 
 .gizmo-control[hidden]{display:none}
+
+.gizmo-control.axis-z{border-color:#9db9e7;color:#285ba9}

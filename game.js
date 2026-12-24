@@ -167,7 +167,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyI'&&!e.repeat){if(!sandbox.selected)selectAt(0,0,true);else sandbox.drop();e.preventDefault();return;}
   if(e.code==='KeyM'&&!e.repeat&&sandbox.selected){sandbox.toggleMove();e.preventDefault();return;}
   if(e.code==='KeyV'&&!e.repeat){if(sandbox.selected)sandbox.drop();preview=!preview;lastFrame='';e.preventDefault();return;}
-  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyR','KeyF'].includes(e.code)){keys.add(e.code);e.preventDefault();}
+  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyR','KeyF','KeyT','KeyG'].includes(e.code)){keys.add(e.code);e.preventDefault();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',clearInput);
@@ -230,6 +230,7 @@ function update(dt){
   [player.x,player.z]=sandbox.collidePlayer(px,pz);
   const yaw=Number(keys.has('KeyE'))-Number(keys.has('KeyQ')),pitch=Number(keys.has('KeyF'))-Number(keys.has('KeyR'));
   if(yaw)sandbox.rotateAxis('Y',yaw*dt*1.6);if(pitch)sandbox.rotateAxis('X',pitch*dt*1.6);
+  const roll=Number(keys.has('KeyG'))-Number(keys.has('KeyT'));if(roll)sandbox.rotateAxis('Z',roll*dt*1.6);
   sandbox.update(dt);
 }
 let previous=performance.now(),lastFrame='';
