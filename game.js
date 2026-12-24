@@ -3,27 +3,33 @@
 let canvas = document.getElementById('world');
 const player = { x: 0, y: 1.70, z: 0, yaw: 0, pitch: -0.13 };
 const speed = 2.1;
+let preview = false, walkPhase = 0, walkStrength = 0;
 const keys = new Set();
 let moveTouch = null, lookTouch = null, mouse = null;
 let horizontal = 0, vertical = 0;
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const focal = 1 / Math.tan(65 * Math.PI / 360);
 
-function basis() {
-  const c = Math.cos(player.yaw), s = Math.sin(player.yaw);
-  const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+function basis(yaw=player.yaw,pitch=player.pitch) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
   return { right: [c, 0, -s], up: [-s * sp, cp, -c * sp], forward: [s * cp, sp, c * cp] };
 }
 
+function viewCamera(){
+  const s=Math.sin(player.yaw),c=Math.cos(player.yaw);
+  if(preview)return {eye:[player.x+s*2.15,1.03,player.z+c*2.15],b:basis(player.yaw+Math.PI,-.055)};
+  return {eye:[player.x+s*.115,player.y,player.z+c*.115],b:basis()};
+}
 function makeWebGL() {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false });
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: true, depth: true, stencil: false });
   if (!gl) return null;
   const derivatives = gl.getExtension('OES_standard_derivatives');
   const vertex = 'attribute vec2 position;void main(){gl_Position=vec4(position,0.,1.);}';
   const fragment = (derivatives ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
     precision highp float;
     uniform vec2 resolution;
-    uniform vec3 eye, right, up, forward;
+    uniform vec3 eye, right, up, forward, body;
     uniform float focal, pixelRatio;
     void main() {
       vec2 screen = (gl_FragCoord.xy * 2.0 - resolution) / resolution.y;
@@ -40,6 +46,7 @@ function makeWebGL() {
       vec3 floorColor = vec3(0.985);
       vec3 lineColor = vec3(0.72, 0.74, 0.76);
       vec3 color = mix(floorColor, lineColor, grid * visible);
+      vec2 shadow = (p-body.xz)/vec2(.38,.48);color*=1.0-.14*exp(-dot(shadow,shadow)*2.0);
       color = mix(color, sky, smoothstep(18.0, 70.0, t));
       gl_FragColor = vec4(color, 1.0);
     }`;
@@ -62,17 +69,20 @@ function makeWebGL() {
   const attr = gl.getAttribLocation(prog, 'position');
   gl.enableVertexAttribArray(attr);
   gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['resolution','eye','right','up','forward','focal','pixelRatio'].map(k => [k, gl.getUniformLocation(prog,k)]));
+  const u = Object.fromEntries(['resolution','eye','right','up','forward','focal','pixelRatio','body'].map(k => [k, gl.getUniformLocation(prog,k)]));
+  const character=createCharacterRenderer(gl,compile);
   return (w,h,dpr) => {
     if (gl.isContextLost()) return;
-    const b = basis();
+    const camera=viewCamera(),b=camera.b;
+    gl.useProgram(prog);gl.disable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
     gl.viewport(0,0,w,h);
     gl.uniform2f(u.resolution,w,h);
-    gl.uniform3f(u.eye,player.x,player.y,player.z);
+    gl.uniform3fv(u.eye,camera.eye);gl.uniform3f(u.body,player.x,0,player.z);
     for (const k of ['right','up','forward']) gl.uniform3fv(u[k],b[k]);
     gl.uniform1f(u.focal,focal);
     gl.uniform1f(u.pixelRatio,dpr);
     gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.disableVertexAttribArray(attr);character.draw(w,h,camera,walkPhase,walkStrength,preview);
   };
 }
 
@@ -138,6 +148,7 @@ function clearInput(){
   keys.clear();moveTouch=null;lookTouch=null;mouse=null;horizontal=0;vertical=0;
 }
 window.addEventListener('keydown',e=>{
+  if(e.code==='KeyV'&&!e.repeat){preview=!preview;lastFrame='';e.preventDefault();return;}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);e.preventDefault();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -184,6 +195,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 function update(dt){
   let x=horizontal+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   let z=vertical+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+  const amount=Math.min(1,Math.hypot(x,z));walkStrength+=(amount-walkStrength)*Math.min(1,dt*9);if(walkStrength<.003)walkStrength=0;if(walkStrength>0)walkPhase=(walkPhase+dt*11.3*Math.max(.25,amount))%(Math.PI*2);
   const len=Math.max(1,Math.hypot(x,z));x=x/len*speed*dt;z=z/len*speed*dt;
   player.x+=x*Math.cos(player.yaw)+z*Math.sin(player.yaw);
   player.z+=-x*Math.sin(player.yaw)+z*Math.cos(player.yaw);
@@ -191,7 +203,7 @@ function update(dt){
 let previous=performance.now(),lastFrame='';
 function frame(now){
   const dt=clamp((now-previous)/1000,0,0.05);previous=now;update(dt);
-  const {w,h,dpr}=resize(),signature=[w,h,dpr,player.x,player.z,player.yaw,player.pitch].join('|');
+  const {w,h,dpr}=resize(),signature=[w,h,dpr,player.x,player.z,player.yaw,player.pitch,walkPhase,walkStrength,preview].join('|');
   if(signature!==lastFrame){render(w,h,dpr);lastFrame=signature;}
   requestAnimationFrame(frame);
 }

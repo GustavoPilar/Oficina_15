@@ -1,16 +1,16 @@
 # Oficina 15
 
-Nova base do simulador: mundo branco quadriculado em primeira pessoa, sem objetos ou HUD, apenas a mira central.
+Mundo branco quadriculado e personagem original de 1,80 m em primeira pessoa. Sem menus ou botões na cena.
 
-- Grade de 1 m, câmera à altura de 1,70 m e campo de visão vertical de 65°.
-- Desktop: WASD (ou setas) para caminhar; clique na cena para capturar o mouse e olhar. Esc libera o mouse.
-- Celular: arraste na metade esquerda para caminhar e na metade direita para olhar; os controles não aparecem na tela.
-- WebGL nativo, com fallback Canvas 2D, sem bibliotecas externas.
+- Desktop: WASD ou setas, clique para capturar o mouse; Esc libera o mouse. V alterna entre a primeira pessoa e a vista frontal do personagem.
+- Celular: arraste na metade esquerda para caminhar e na metade direita para olhar; controles invisíveis.
+- Modelo humano GLB original, com 47 articulações, incluindo dedos separados, roupa de trabalho, botas e animação de caminhada em tempo real. Olhe para baixo para ver o próprio corpo.
+- Sem ferramentas ou interação com as mãos nesta etapa. A animação dos dedos será integrada depois. O modo Canvas 2D de compatibilidade exibe apenas a grade.
+- `build-character.py` recria o arquivo GLB (Python + NumPy).
 
-O projeto antigo permanece no histórico Git.
-
-## Documentação de referência
-- [WebGL API](https://developer.mozilla.org/docs/Web/API/WebGL_API)
+## Referências oficiais
+- [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
+- [WebGL](https://developer.mozilla.org/docs/Web/API/WebGL_API)
 - [Pointer Lock API](https://developer.mozilla.org/docs/Web/API/Pointer_Lock_API)
 - [Pointer Events](https://developer.mozilla.org/docs/Web/API/Pointer_events)
 

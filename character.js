@@ -1,0 +1,131 @@
+'use strict';
+/* GLB reader and skeletal animator for the original Oficina 15 asset. */
+function createCharacterRenderer(gl, compile) {
+  let asset=null, loading=false;
+  const vertex=`
+    attribute vec3 position,normal;uniform vec3 cameraEye,cameraRight,cameraUp,cameraForward,origin;
+    uniform vec2 scale,turn;varying vec3 N,P;
+    void main(){
+      vec3 wp=vec3(position.x*turn.x+position.z*turn.y,position.y,position.z*turn.x-position.x*turn.y)+origin;
+      N=normalize(vec3(normal.x*turn.x+normal.z*turn.y,normal.y,normal.z*turn.x-normal.x*turn.y));P=position;
+      vec3 d=wp-cameraEye;
+      vec3 v=vec3(dot(d,cameraRight),dot(d,cameraUp),dot(d,cameraForward));
+      gl_Position=vec4(v.xy*scale,v.z*1.0008-.07003,v.z);
+    }`;
+  const fragment=`
+    precision mediump float;
+    uniform vec3 color;uniform float roughness;varying vec3 N,P;
+    void main(){
+      vec3 n=normalize(N),key=normalize(vec3(-.4,.9,.55)),fill=normalize(vec3(.75,.35,-.5));
+      float light=.54+.38*max(dot(n,key),0.)+.12*max(dot(n,fill),0.)+.10*max(n.y,0.);
+      float grain=fract(sin(dot(floor(P*500.),vec3(12.9898,78.233,41.231)))*43758.5453);
+      vec3 c=color*(light+(.9-roughness)*.08+(grain-.5)*.024);
+      gl_FragColor=vec4(clamp(c,0.,1.),1.);
+    }`;
+  const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  const a={position:gl.getAttribLocation(program,'position'),normal:gl.getAttribLocation(program,'normal')};
+  const u=Object.fromEntries(['cameraEye','cameraRight','cameraUp','cameraForward','origin','scale','turn','color','roughness'].map(n=>[n,gl.getUniformLocation(program,n)]));
+  async function load(){
+    if(loading)return;loading=true;
+    try {
+      const result=await fetch('character.glb?v=character1');if(!result.ok)throw Error('GLB '+result.status);
+      const buffer=await result.arrayBuffer(),d=new DataView(buffer);
+      if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2)throw Error('GLB inválido');
+      const jsonLength=d.getUint32(12,true),json=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength)));
+      const bin=28+jsonLength;
+      function accessor(idx){
+        const ac=json.accessors[idx],bv=json.bufferViews[ac.bufferView],size={SCALAR:1,VEC3:3,VEC4:4,MAT4:16}[ac.type];
+        const T={5121:Uint8Array,5123:Uint16Array,5126:Float32Array}[ac.componentType];
+        if(!T||!size||bv.byteStride)throw Error('Formato de atributo não suportado');
+        return new T(buffer,bin+(bv.byteOffset||0)+(ac.byteOffset||0),ac.count*size);
+      }
+      const skin=json.skins[0],nodes=skin.joints.map(i=>json.nodes[i]),parent=nodes.map(()=>-1);
+      nodes.forEach((n,i)=>(n.children||[]).forEach(j=>{const k=skin.joints.indexOf(j);if(k>=0)parent[k]=i;}));
+      const ib=accessor(skin.inverseBindMatrices);
+      const meshes=json.meshes[0].primitives.map(p=>{
+        const mat=json.materials[p.material],pos=accessor(p.attributes.POSITION),norm=accessor(p.attributes.NORMAL),joint=accessor(p.attributes.JOINTS_0),weight=accessor(p.attributes.WEIGHTS_0),idx=accessor(p.indices);
+        const vbo=gl.createBuffer(),ebo=gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ebo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+        return {pos,norm,joint,weight,idx,vbo,ebo,posed:new Float32Array(pos.length*2),color:mat.pbrMetallicRoughness.baseColorFactor.slice(0,3),roughness:mat.pbrMetallicRoughness.roughnessFactor??.8,head:!!mat.extras?.hideFirstPerson||mat.name==='headSkin',name:mat.name};
+      });
+      asset={nodes,parent,ib,meshes,matrices:nodes.map(()=>new Float32Array(16)),skins:nodes.map(()=>new Float32Array(16)),poseKey:''};
+      lastFrame='';
+    } catch(e) { console.warn('Não foi possível carregar o personagem',e); }
+  }
+  load();
+  const identity=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  function multiply(out,m,b){
+    for(let c=0;c<4;c++)for(let r=0;r<4;r++){let x=0;for(let k=0;k<4;k++)x+=m[k*4+r]*b[c*4+k];out[c*4+r]=x;}
+  }
+  function localMatrix(t,x,z,bob){
+    const cx=Math.cos(x),sx=Math.sin(x),cz=Math.cos(z),sz=Math.sin(z);
+    return new Float32Array([cz,sz,0,0,-sz*cx,cz*cx,sx,0,sz*sx,-cz*sx,cx,0,t[0],t[1]+bob,t[2],1]);
+  }
+  function animate(phase,strength){
+    if(!asset)return;
+    const key=phase.toFixed(4)+'|'+strength.toFixed(4);
+    if(asset.poseKey===key)return;asset.poseKey=key;
+    const {nodes,parent,ib,matrices,skins,meshes}=asset;
+    const stride=Math.sin(phase),bounce=(-.055+Math.abs(Math.sin(phase))*.012)*strength;
+    for(let i=0;i<nodes.length;i++){
+      const node=nodes[i],name=node.name,side=name.startsWith('L_')?-1:1,cycle=phase+(side<0?0:Math.PI);
+      let rx=0,rz=0,bob=0;
+      if(name==='pelvis')bob=bounce;
+      if(name==='spine')rz=.018*stride*strength;
+      if(name==='chest')rz=-.025*stride*strength;
+      // Sagittal gait: alternating swing, knee flex, boots counterrotate.
+      if(/_(hip|knee|ankle)$/.test(name)){
+        // Two-link leg IK: planted stance, forward swing and knee bending in the natural direction.
+        const t=((cycle/(2*Math.PI))%1+1)%1,stance=t<.55,q=stance?t/.55:(t-.55)/.45;
+        const targetZ=(stance?.27-.54*q:-.27+.54*(q*q*(3-2*q)))*strength;
+        const lift=stance?0:Math.sin(Math.PI*q)*.115*strength;
+        const dy=.815+bounce-lift,L1=.400,L2=.415;
+        const distance=Math.max(.15,Math.min(L1+L2-.0001,Math.hypot(dy,targetZ)));
+        const knee=Math.acos(Math.max(-1,Math.min(1,(distance*distance-L1*L1-L2*L2)/(2*L1*L2))))*strength;
+        const hip=(Math.atan2(-targetZ,dy)-Math.atan2(L2*Math.sin(knee),L1+L2*Math.cos(knee)))*strength;
+        if(name.endsWith('_hip'))rx=hip;
+        if(name.endsWith('_knee'))rx=knee;
+        if(name.endsWith('_ankle'))rx=-hip-knee;
+      }
+      if(name.endsWith('_shoulder')){rx=-.22*Math.sin(cycle)*strength;rz=side*.035;}
+      if(name.endsWith('_elbow'))rx=.12+.15*Math.max(0,-Math.sin(cycle))*strength;
+      if(name.endsWith('_wrist'))rx=-.045;
+      // Each finger joint already exists in the skin, ready for independent grip animation.
+      const m=localMatrix(node.translation||[0,0,0],rx,rz,bob);
+      if(parent[i]<0)matrices[i].set(m);else multiply(matrices[i],matrices[parent[i]],m);
+      multiply(skins[i],matrices[i],ib.subarray(i*16,i*16+16));
+    }
+    // CPU skinning works on WebGL 1 devices without large vertex-uniform limits.
+    for(const m of meshes){
+      const {pos,norm,joint,weight,posed}=m;
+      for(let i=0,j=0,k=0;i<pos.length;i+=3,j+=4,k+=6){
+        const x=pos[i],y=pos[i+1],z=pos[i+2],nx=norm[i],ny=norm[i+1],nz=norm[i+2];
+        let px=0,py=0,pz=0,X=0,Y=0,Z=0;
+        for(let t=0;t<4;t++){
+          const w=weight[j+t];if(w<.00001)continue;const b=skins[joint[j+t]];
+          px+=w*(b[0]*x+b[4]*y+b[8]*z+b[12]);py+=w*(b[1]*x+b[5]*y+b[9]*z+b[13]);pz+=w*(b[2]*x+b[6]*y+b[10]*z+b[14]);
+          X+=w*(b[0]*nx+b[4]*ny+b[8]*nz);Y+=w*(b[1]*nx+b[5]*ny+b[9]*nz);Z+=w*(b[2]*nx+b[6]*ny+b[10]*nz);
+        }
+        posed[k]=px;posed[k+1]=py;posed[k+2]=pz;posed[k+3]=X;posed[k+4]=Y;posed[k+5]=Z;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER,m.vbo);gl.bufferData(gl.ARRAY_BUFFER,posed,gl.DYNAMIC_DRAW);
+    }
+  }
+  function draw(w,h,camera,phase,strength,third){
+    if(!asset)return;
+    animate(phase,strength);
+    gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);
+    const b=camera.b;
+    for(const [key,value] of [['cameraEye',camera.eye],['cameraRight',b.right],['cameraUp',b.up],['cameraForward',b.forward]])gl.uniform3fv(u[key],value);
+    gl.uniform3f(u.origin,player.x,0,player.z);gl.uniform2f(u.scale,focal*h/w,focal);gl.uniform2f(u.turn,Math.cos(player.yaw),Math.sin(player.yaw));
+    gl.enableVertexAttribArray(a.position);gl.enableVertexAttribArray(a.normal);
+    for(const m of asset.meshes){
+      if(!third&&m.head)continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER,m.vbo);gl.vertexAttribPointer(a.position,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(a.normal,3,gl.FLOAT,false,24,12);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ebo);gl.uniform3fv(u.color,m.color);gl.uniform1f(u.roughness,m.roughness);gl.drawElements(gl.TRIANGLES,m.idx.length,gl.UNSIGNED_SHORT,0);
+    }
+    gl.disableVertexAttribArray(a.position);gl.disableVertexAttribArray(a.normal);gl.disable(gl.DEPTH_TEST);
+  }
+  return {draw};
+}
