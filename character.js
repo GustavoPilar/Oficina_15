@@ -3,33 +3,37 @@
 function createCharacterRenderer(gl, compile) {
   let asset=null, loading=false;
   const vertex=`
-    attribute vec3 position,normal;uniform vec3 cameraEye,cameraRight,cameraUp,cameraForward,origin;
-    uniform vec2 scale,turn;varying vec3 N,P;
+    attribute vec3 position,normal;attribute vec4 vertexColor;uniform vec3 cameraEye,cameraRight,cameraUp,cameraForward,origin;
+    uniform vec2 scale,turn;varying vec3 N,P,W,C;
     void main(){
       vec3 wp=vec3(position.x*turn.x+position.z*turn.y,position.y,position.z*turn.x-position.x*turn.y)+origin;
-      N=normalize(vec3(normal.x*turn.x+normal.z*turn.y,normal.y,normal.z*turn.x-normal.x*turn.y));P=position;
+      N=normalize(vec3(normal.x*turn.x+normal.z*turn.y,normal.y,normal.z*turn.x-normal.x*turn.y));P=position;W=wp;C=vertexColor.rgb;
       vec3 d=wp-cameraEye;
       vec3 v=vec3(dot(d,cameraRight),dot(d,cameraUp),dot(d,cameraForward));
       gl_Position=vec4(v.xy*scale,v.z*1.0008-.07003,v.z);
     }`;
   const fragment=`
-    precision mediump float;
-    uniform vec3 color;uniform float roughness;varying vec3 N,P;
+    precision highp float;
+    uniform vec3 color,cameraEye;uniform float roughness,materialType;varying vec3 N,P,W,C;
     void main(){
       vec3 n=normalize(N),key=normalize(vec3(-.4,.9,.55)),fill=normalize(vec3(.75,.35,-.5));
-      float light=.54+.38*max(dot(n,key),0.)+.12*max(dot(n,fill),0.)+.10*max(n.y,0.);
-      float grain=fract(sin(dot(floor(P*500.),vec3(12.9898,78.233,41.231)))*43758.5453);
-      vec3 c=color*(light+(.9-roughness)*.08+(grain-.5)*.024);
-      gl_FragColor=vec4(clamp(c,0.,1.),1.);
+      float light=.53+.48*max(dot(n,key),0.)+.15*max(dot(n,fill),0.)+.06*max(n.y,0.);
+      vec3 V=normalize(cameraEye-W),H=normalize(key+V);
+      float gloss=pow(max(dot(n,H),0.),mix(4.,45.,1.-roughness))*(1.-roughness)*.12;
+      float weave=sin(P.y*650.+P.x*370.)*sin(P.z*600.+P.x*320.);
+      float grain=fract(sin(dot(floor(P*380.),vec3(12.9898,78.233,41.231)))*43758.5453);
+      float detail=materialType==1.?weave*.030:materialType==2.?(grain-.5)*.021:weave*.009;
+      vec3 linear=max(vec3(0.),C*color*(light+detail)+vec3(gloss));
+      gl_FragColor=vec4(pow(clamp(linear,0.,1.),vec3(1./2.2)),1.);
     }`;
   const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-  const a={position:gl.getAttribLocation(program,'position'),normal:gl.getAttribLocation(program,'normal')};
-  const u=Object.fromEntries(['cameraEye','cameraRight','cameraUp','cameraForward','origin','scale','turn','color','roughness'].map(n=>[n,gl.getUniformLocation(program,n)]));
+  const a={position:gl.getAttribLocation(program,'position'),normal:gl.getAttribLocation(program,'normal'),vertexColor:gl.getAttribLocation(program,'vertexColor')};
+  const u=Object.fromEntries(['cameraEye','cameraRight','cameraUp','cameraForward','origin','scale','turn','color','roughness','materialType'].map(n=>[n,gl.getUniformLocation(program,n)]));
   async function load(){
     if(loading)return;loading=true;
     try {
-      const result=await fetch('character.glb?v=character1');if(!result.ok)throw Error('GLB '+result.status);
+      const result=await fetch('character.glb?v=character2');if(!result.ok)throw Error('GLB '+result.status);
       const buffer=await result.arrayBuffer(),d=new DataView(buffer);
       if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2)throw Error('GLB inválido');
       const jsonLength=d.getUint32(12,true),json=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength)));
@@ -44,10 +48,11 @@ function createCharacterRenderer(gl, compile) {
       nodes.forEach((n,i)=>(n.children||[]).forEach(j=>{const k=skin.joints.indexOf(j);if(k>=0)parent[k]=i;}));
       const ib=accessor(skin.inverseBindMatrices);
       const meshes=json.meshes[0].primitives.map(p=>{
-        const mat=json.materials[p.material],pos=accessor(p.attributes.POSITION),norm=accessor(p.attributes.NORMAL),joint=accessor(p.attributes.JOINTS_0),weight=accessor(p.attributes.WEIGHTS_0),idx=accessor(p.indices);
-        const vbo=gl.createBuffer(),ebo=gl.createBuffer();
+        const mat=json.materials[p.material],pos=accessor(p.attributes.POSITION),norm=accessor(p.attributes.NORMAL),joint=accessor(p.attributes.JOINTS_0),weight=accessor(p.attributes.WEIGHTS_0),idx=accessor(p.indices),vc=accessor(p.attributes.COLOR_0);
+        const vbo=gl.createBuffer(),ebo=gl.createBuffer(),cbo=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,cbo);gl.bufferData(gl.ARRAY_BUFFER,vc,gl.STATIC_DRAW);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ebo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
-        return {pos,norm,joint,weight,idx,vbo,ebo,posed:new Float32Array(pos.length*2),color:mat.pbrMetallicRoughness.baseColorFactor.slice(0,3),roughness:mat.pbrMetallicRoughness.roughnessFactor??.8,head:!!mat.extras?.hideFirstPerson||mat.name==='headSkin',name:mat.name};
+        return {pos,norm,joint,weight,idx,vbo,ebo,cbo,materialType:/shirt|pants|pocket/.test(mat.name)?1:/skin|nail/i.test(mat.name)?2:0,posed:new Float32Array(pos.length*2),color:mat.pbrMetallicRoughness.baseColorFactor.slice(0,3),roughness:mat.pbrMetallicRoughness.roughnessFactor??.8,head:!!mat.extras?.hideFirstPerson||mat.name==='headSkin',name:mat.name};
       });
       asset={nodes,parent,ib,meshes,matrices:nodes.map(()=>new Float32Array(16)),skins:nodes.map(()=>new Float32Array(16)),poseKey:''};
       lastFrame='';
@@ -103,7 +108,7 @@ function createCharacterRenderer(gl, compile) {
         const x=pos[i],y=pos[i+1],z=pos[i+2],nx=norm[i],ny=norm[i+1],nz=norm[i+2];
         let px=0,py=0,pz=0,X=0,Y=0,Z=0;
         for(let t=0;t<4;t++){
-          const w=weight[j+t];if(w<.00001)continue;const b=skins[joint[j+t]];
+          const w=weight[j+t]/(weight instanceof Uint8Array?255:1);if(w<.00001)continue;const b=skins[joint[j+t]];
           px+=w*(b[0]*x+b[4]*y+b[8]*z+b[12]);py+=w*(b[1]*x+b[5]*y+b[9]*z+b[13]);pz+=w*(b[2]*x+b[6]*y+b[10]*z+b[14]);
           X+=w*(b[0]*nx+b[4]*ny+b[8]*nz);Y+=w*(b[1]*nx+b[5]*ny+b[9]*nz);Z+=w*(b[2]*nx+b[6]*ny+b[10]*nz);
         }
@@ -119,13 +124,14 @@ function createCharacterRenderer(gl, compile) {
     const b=camera.b;
     for(const [key,value] of [['cameraEye',camera.eye],['cameraRight',b.right],['cameraUp',b.up],['cameraForward',b.forward]])gl.uniform3fv(u[key],value);
     gl.uniform3f(u.origin,player.x,0,player.z);gl.uniform2f(u.scale,focal*h/w,focal);gl.uniform2f(u.turn,Math.cos(player.yaw),Math.sin(player.yaw));
-    gl.enableVertexAttribArray(a.position);gl.enableVertexAttribArray(a.normal);
+    gl.enableVertexAttribArray(a.position);gl.enableVertexAttribArray(a.normal);gl.enableVertexAttribArray(a.vertexColor);
     for(const m of asset.meshes){
       if(!third&&m.head)continue;
       gl.bindBuffer(gl.ARRAY_BUFFER,m.vbo);gl.vertexAttribPointer(a.position,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(a.normal,3,gl.FLOAT,false,24,12);
+      gl.bindBuffer(gl.ARRAY_BUFFER,m.cbo);gl.vertexAttribPointer(a.vertexColor,4,gl.UNSIGNED_BYTE,true,0,0);gl.uniform1f(u.materialType,m.materialType);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ebo);gl.uniform3fv(u.color,m.color);gl.uniform1f(u.roughness,m.roughness);gl.drawElements(gl.TRIANGLES,m.idx.length,gl.UNSIGNED_SHORT,0);
     }
-    gl.disableVertexAttribArray(a.position);gl.disableVertexAttribArray(a.normal);gl.disable(gl.DEPTH_TEST);
+    gl.disableVertexAttribArray(a.position);gl.disableVertexAttribArray(a.normal);gl.disableVertexAttribArray(a.vertexColor);gl.disable(gl.DEPTH_TEST);
   }
   return {draw};
 }
