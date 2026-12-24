@@ -1,22 +1,23 @@
-# Oficina 15 — Manipulação direta
+# Oficina 15 — Chapas parametrizáveis de MDF
 
-Mundo branco quadriculado, personagem original e cubo de madeira de 240 × 240 × 240 mm. Não há pegada nem animação de manuseio pelas mãos.
+Mundo branco quadriculado em primeira pessoa, personagem original e chapas independentes. 1 unidade = 1 m; todas as dimensões de marcenaria são informadas em mm. Eixos locais: X largura, Y espessura, Z comprimento. A massa é volume × densidade estimada de 750 kg/m³; não representa um fabricante específico.
 
 ## Interação
-- Clique/toque diretamente no cubo, ou mire nele e pressione I no desktop.
-- O objeto selecionado fica destacado com três anéis e um menu contextual.
-- X: arraste verticalmente para inclinar. Y: arraste horizontalmente para girar. Z: arraste horizontalmente para rolar lateralmente. Um toque curto gira 15°; os controles exibem os ângulos acumulados desde a seleção.
-- Mover: o cubo acompanha a mira enquanto você se desloca ou gira a câmera. Fixar: mantém a posição sem gravidade até Soltar. Durante o movimento, a roda do mouse ajusta a distância.
-- Soltar: libera o objeto à física. Esc também solta.
-- WASD/setas no PC; arraste o lado esquerdo para caminhar e o direito para olhar no celular. No PC, clique no fundo para capturar o mouse; ao selecionar, o cursor volta para operar o menu. Arraste o fundo para olhar enquanto selecionado.
-- Q/E: eixo Y; R/F: eixo X; T/G: eixo Z; M: movimentar/fixar; X: reiniciar; V: vista frontal; C: agachar.
-- A rotação é composta por três parâmetros independentes (ordem Y-X-Z) em relação à orientação inicial.
-- Física de chão com gravidade, contato, atrito e repouso. Seleção suspende a dinâmica, sem pegada física. WebGL é requerido para o personagem e o cubo.
+- Clique/toque diretamente em uma chapa, ou mire nela e pressione I no desktop.
+- O objeto selecionado fica destacado com três anéis e um menu contextual. Toque na ficha de MDF no topo para editar dimensões e acabamento ou criar uma nova chapa (até 12). Alterar dimensões é um recurso de modelagem do protótipo, não uma operação de corte.
+- X: arraste verticalmente para inclinar. Y/Z: arraste horizontalmente. Toque curto: 15°.
+- Mover: a peça acompanha a mira. Fixar: permanece no local sem gravidade até Soltar. Roda do mouse ajusta a distância.
+- Soltar/Esc: devolve a chapa à física. Clique/toque outra peça para selecioná-la.
+- WASD/setas no PC; deslize lado esquerdo para andar, direito para olhar no celular. Clique no fundo para capturar o mouse no PC; arraste o fundo para olhar enquanto selecionado.
+- Q/E: Y; R/F: X; T/G: Z; M: mover/fixar; X: reiniciar amostras; V: vista frontal; C: agachar.
+- Geometria com cantos discretamente biselados, faces e bordas distintas; acabamento cru, branco ou carvalho procedural.
+- Física simplificada: contato com chão, gravidade, atrito, inércia retangular e separação por caixas orientadas (SAT). Colisões entre peças são aproximadas, sem simulação estrutural ou juntas; o jogador pode atravessar chapas. WebGL necessário para visualizar placas e personagem. Sem persistência da sessão.
 
 ## Referências
 - [WebGL](https://developer.mozilla.org/docs/Web/API/WebGL_API)
 - [Pointer Events](https://developer.mozilla.org/docs/Web/API/Pointer_events)
 - [Pointer Lock API](https://developer.mozilla.org/docs/Web/API/Pointer_Lock_API)
+- [HTMLDialogElement](https://developer.mozilla.org/docs/Web/API/HTMLDialogElement)
 - [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
 
 https://gustavopilar.github.io/Oficina_15/

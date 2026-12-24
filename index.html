@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#ffffff">
 <title>Oficina 15</title>
-<link rel="stylesheet" href="style.css?v=gizmo2">
+<link rel="stylesheet" href="style.css?v=mdf1">
 </head>
 <body>
 <main aria-label="Mundo 3D em primeira pessoa">
@@ -13,17 +13,33 @@
 <div id="crosshair" aria-hidden="true"></div>
 <canvas id="gizmo-lines" aria-hidden="true"></canvas>
 <div id="object-menu" hidden aria-label="Manipulação do objeto selecionado">
+  <button id="panel-info" class="panel-info" type="button"><strong id="panel-title">MDF</strong><span id="panel-measure"></span><span class="panel-chevron">⋯</span></button>
   <button id="rotate-x" class="gizmo-control axis-x" title="Inclinar no eixo X: arraste para cima ou para baixo" aria-label="Girar no eixo X"><b>↻ X</b><small>0°</small></button>
   <button id="rotate-y" class="gizmo-control axis-y" title="Girar no eixo Y: arraste para os lados" aria-label="Girar no eixo Y"><b>↻ Y</b><small>0°</small></button>
   <button id="rotate-z" class="gizmo-control axis-z" title="Girar no eixo Z: arraste para os lados" aria-label="Girar no eixo Z"><b>↻ Z</b><small>0°</small></button>
   <button id="object-move" class="gizmo-control action" aria-pressed="false"><b>✥</b><span>Mover</span></button>
   <button id="object-drop" class="gizmo-control action"><b>↓</b><span>Soltar</span></button>
 </div>
+<dialog id="panel-dialog" aria-labelledby="panel-heading">
+  <form id="panel-form">
+    <header><div><h2 id="panel-heading">Chapa de MDF</h2><p>Propriedades do modelo</p></div><button type="button" id="panel-close" aria-label="Fechar">×</button></header>
+    <div class="fields">
+      <label>Largura (mm)<input id="panel-width" type="number" min="50" max="3000" step="1" required inputmode="numeric"></label>
+      <label>Comprimento (mm)<input id="panel-length" type="number" min="50" max="3000" step="1" required inputmode="numeric"></label>
+      <label>Espessura (mm)<input id="panel-thickness" type="number" min="3" max="50" step="1" required inputmode="numeric"></label>
+      <label>Acabamento<select id="panel-finish"><option value="raw">MDF cru</option><option value="white">Branco</option><option value="oak">Carvalho</option></select></label>
+    </div>
+    <output id="panel-mass"></output>
+    <p id="panel-error" role="alert" hidden></p>
+    <footer><button id="panel-new" type="button">Criar nova chapa</button><button type="submit">Aplicar à selecionada</button></footer>
+  </form>
+</dialog>
 </main>
-<script src="physics.js?v=gizmo2"></script>
-<script src="objects.js?v=gizmo2"></script>
-<script src="character.js?v=gizmo2"></script>
-<script src="gizmo.js?v=gizmo2"></script>
-<script src="game.js?v=gizmo2"></script>
+<script src="physics.js?v=mdf1"></script>
+<script src="objects.js?v=mdf1"></script>
+<script src="character.js?v=mdf1"></script>
+<script src="gizmo.js?v=mdf1"></script>
+<script src="game.js?v=mdf1"></script>
+<script src="panel-ui.js?v=mdf1"></script>
 </body>
 </html>

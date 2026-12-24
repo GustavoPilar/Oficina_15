@@ -1,7 +1,7 @@
 'use strict';
 /* Oficina 15 — base independente. Unidades do mundo: metros. */
 let canvas = document.getElementById('world');
-const player = { x: 0, y: 1.70, z: 0, yaw: 0, pitch: -0.13 };
+const player = { x: 0, y: 1.70, z: 0, yaw: 0, pitch: -0.31 };
 const speed = 2.1;
 let preview = false, walkPhase = 0, walkStrength = 0;
 const keys = new Set();
@@ -32,7 +32,9 @@ function makeWebGL() {
   const fragment = (derivatives ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
     precision highp float;
     uniform vec2 resolution;
-    uniform vec3 eye, right, up, forward, body, objectPos;
+    uniform vec3 eye, right, up, forward, body;
+    uniform vec4 panelShadows[12];
+    uniform float panelCount;
     uniform float focal, pixelRatio;
     void main() {
       vec2 screen = (gl_FragCoord.xy * 2.0 - resolution) / resolution.y;
@@ -50,7 +52,7 @@ function makeWebGL() {
       vec3 lineColor = vec3(0.72, 0.74, 0.76);
       vec3 color = mix(floorColor, lineColor, grid * visible);
       vec2 shadow = (p-body.xz)/vec2(.38,.48);color*=1.0-.14*exp(-dot(shadow,shadow)*2.0);
-      float spread=.18+objectPos.y*.16;vec2 cubeShadow=(p-objectPos.xz)/spread;color*=1.0-.25*exp(-dot(cubeShadow,cubeShadow)*1.5)*exp(-objectPos.y*.7);
+      for(int i=0;i<12;i++){if(float(i)>=panelCount)break;vec4 s=panelShadows[i];vec2 shadowDist=(p-s.xy)/s.zw;color*=1.0-.17*exp(-dot(shadowDist,shadowDist)*1.4);}
       color = mix(color, sky, smoothstep(18.0, 70.0, t));
       gl_FragColor = vec4(color, 1.0);
     }`;
@@ -73,7 +75,7 @@ function makeWebGL() {
   const attr = gl.getAttribLocation(prog, 'position');
   gl.enableVertexAttribArray(attr);
   gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['resolution','eye','right','up','forward','focal','pixelRatio','body','objectPos'].map(k => [k, gl.getUniformLocation(prog,k)]));
+  const u = Object.fromEntries(['resolution','eye','right','up','forward','focal','pixelRatio','body','panelShadows[0]','panelCount'].map(k => [k, gl.getUniformLocation(prog,k)]));
   const character=createCharacterRenderer(gl,compile),objects=createObjectRenderer(gl,compile);
   return (w,h,dpr) => {
     if (gl.isContextLost()) return;
@@ -81,12 +83,12 @@ function makeWebGL() {
     gl.useProgram(prog);gl.disable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
     gl.viewport(0,0,w,h);
     gl.uniform2f(u.resolution,w,h);
-    gl.uniform3fv(u.eye,camera.eye);gl.uniform3f(u.body,player.x,0,player.z);gl.uniform3fv(u.objectPos,sandbox.cube.pos);
+    gl.uniform3fv(u.eye,camera.eye);gl.uniform3f(u.body,player.x,0,player.z);const shadows=new Float32Array(48);sandbox.bodies.forEach((b,i)=>{const ex=panelExtent(b);shadows.set([b.pos[0],b.pos[2],ex[0]+.04+b.pos[1]*.14,ex[2]+.04+b.pos[1]*.14],i*4);});gl.uniform4fv(u['panelShadows[0]'],shadows);gl.uniform1f(u.panelCount,sandbox.bodies.length);
     for (const k of ['right','up','forward']) gl.uniform3fv(u[k],b[k]);
     gl.uniform1f(u.focal,focal);
     gl.uniform1f(u.pixelRatio,dpr);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    gl.disableVertexAttribArray(attr);gl.clear(gl.DEPTH_BUFFER_BIT);objects.draw(w,h,camera,sandbox.cube);character.draw(w,h,camera,walkPhase,walkStrength,preview);
+    gl.disableVertexAttribArray(attr);gl.clear(gl.DEPTH_BUFFER_BIT);for(const b of sandbox.bodies)objects.draw(w,h,camera,b);character.draw(w,h,camera,walkPhase,walkStrength,preview);
   };
 }
 
@@ -161,6 +163,7 @@ function selectAt(x,y,center=false){
  return false;
 }
 window.addEventListener('keydown',e=>{
+  if(document.getElementById('panel-dialog').open)return;
   if(e.code==='Escape'&&sandbox.selected){sandbox.drop();e.preventDefault();return;}
   if(e.code==='KeyC'&&!e.repeat){sandbox.toggleCrouch();e.preventDefault();return;}
   if(e.code==='KeyX'&&!e.repeat){sandbox.reset();lastFrame='';e.preventDefault();return;}
@@ -222,6 +225,7 @@ canvas.addEventListener('wheel',e=>{if(sandbox.moving){e.preventDefault();sandbo
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
 function update(dt){
+  if(document.getElementById('panel-dialog').open)return;
   let x=horizontal+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   let z=vertical+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
   const amount=Math.min(1,Math.hypot(x,z));walkStrength+=(amount-walkStrength)*Math.min(1,dt*9);if(walkStrength<.003)walkStrength=0;if(walkStrength>0)walkPhase=(walkPhase+dt*11.3*Math.max(.25,amount))%(Math.PI*2);

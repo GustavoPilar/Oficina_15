@@ -20,3 +20,21 @@ body.object-selected #world{cursor:crosshair}
 .gizmo-control[hidden]{display:none}
 
 .gizmo-control.axis-z{border-color:#9db9e7;color:#285ba9}
+
+.panel-info{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid #d4d9d7;border-radius:10px;color:#27342d;font:12px system-ui,sans-serif;pointer-events:auto;cursor:pointer;min-height:44px;white-space:nowrap;box-shadow:0 3px 12px #13211c19}
+.panel-info strong{font-weight:650}.panel-info span{font-variant-numeric:tabular-nums;color:#52615a}.panel-info .panel-chevron{font-size:18px;line-height:1}
+#panel-dialog{width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid #d9ded9;border-radius:16px;padding:22px;background:#fff;color:#27342d;box-shadow:0 12px 60px #142a2340;font:14px system-ui,sans-serif;touch-action:pan-y;user-select:auto}
+#panel-dialog::backdrop{background:#16221c60}
+#panel-dialog header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:10px}
+#panel-dialog h2{font-size:21px;margin:0 0 4px;letter-spacing:-.5px}
+#panel-dialog p{margin:0;color:#58655e;font-size:13px}
+#panel-close{font:24px system-ui;border:0;background:none;color:#53615a;cursor:pointer;min-width:36px;min-height:36px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fields label{display:grid;gap:6px;font-size:12px;font-weight:600;min-width:0}
+.fields input,.fields select{width:100%;min-width:0;min-height:43px;border:1px solid #cdd5cf;border-radius:7px;padding:9px;color:#25342e;background:#fff;font:16px system-ui,sans-serif;touch-action:auto;user-select:auto}
+#panel-mass{display:block;padding:11px 0;color:#52615a;font-size:12px}
+#panel-error{color:#a7432e!important;margin:6px 0 12px!important}
+#panel-dialog footer{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+#panel-dialog footer button{flex:1;border:1px solid #cdd5cf;border-radius:8px;padding:10px;background:#fff;color:#27342d;font:600 13px system-ui;min-height:44px;cursor:pointer}
+#panel-dialog footer button[type=submit]{background:#28654d;color:white;border-color:#28654d}
+@media(max-width:400px){.panel-info{gap:6px;padding:9px;font-size:11px}}

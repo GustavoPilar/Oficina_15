@@ -20,6 +20,9 @@ function createObjectGizmo(){
   if(lineCanvas.width!==dw||lineCanvas.height!==dh){lineCanvas.width=dw;lineCanvas.height=dh;}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   if(!sandbox.selected||preview){layer.hidden=true;ringPaths.X=[];ringPaths.Y=[];ringPaths.Z=[];return;}
+  const b=sandbox.active;
+  document.getElementById('panel-title').textContent='MDF · '+MDF_FINISHES[b.spec.finish];
+  document.getElementById('panel-measure').textContent=b.spec.width+' × '+b.spec.length+' × '+b.spec.thickness+' mm';
   bx.hidden=false;by.hidden=false;bz.hidden=false;
   const c=viewCamera(),center=project(sandbox.cube.pos,c,w,h);
   if(!center||center[0]<-120||center[0]>w+120||center[1]<-120||center[1]>h+120){
@@ -42,7 +45,7 @@ function createObjectGizmo(){
   edges();ctx.strokeStyle='#c58a43';ctx.lineWidth=1.7;edges();
   // Three projected rings, following the Y-X-Z rotation composition.
   function ring(axis,color){
-    const r=sandbox.half*1.62,points=[];
+    const r=sandbox.half*1.10+.035,points=[];
     for(let i=0;i<=72;i++){
       const t=i/72*Math.PI*2;
       const yRot=Q4.axis([0,1,0],sandbox.angleY),xRot=Q4.axis([1,0,0],sandbox.angleX);
@@ -61,7 +64,7 @@ function createObjectGizmo(){
   const cx=safe(center[0],82,w-82),cy=safe(center[1],72,h-72);
   // Controls surround the projected cube. Clamp to the viewport for small phones.
   const xL=safe(Math.min(left-43,cx-64),39,w-39),xR=safe(Math.max(right+43,cx+64),39,w-39);
-  const yTop=safe(Math.min(top-30,cy-60),26,h-26),yBottom=safe(Math.max(bottom+30,cy+60),26,h-26);
+  const yTop=safe(Math.min(top-30,cy-60),90,h-26),yBottom=safe(Math.max(bottom+30,cy+60),26,h-26);
   const pos=(el,x,y)=>{el.style.left=x+'px';el.style.top=y+'px';};
   pos(bx,xL,cy);pos(by,xR,cy);pos(bz,cx,yTop);pos(move,cx-44,yBottom);pos(drop,cx+44,yBottom);
   const degrees=r=>Math.round(r*180/Math.PI);
