@@ -5,16 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#ffffff">
 <title>Oficina 15</title>
-<link rel="stylesheet" href="style.css?v=hands1">
+<link rel="stylesheet" href="style.css?v=gizmo1">
 </head>
 <body>
 <main aria-label="Mundo 3D em primeira pessoa">
 <canvas id="world" aria-label="Mundo branco quadriculado"></canvas>
 <div id="crosshair" aria-hidden="true"></div>
+<canvas id="gizmo-lines" aria-hidden="true"></canvas>
+<div id="object-menu" hidden aria-label="Manipulação do objeto selecionado">
+  <button id="rotate-x" class="gizmo-control axis-x" title="Inclinar no eixo X: arraste para cima ou para baixo" aria-label="Girar no eixo X"><b>↻ X</b><small>0°</small></button>
+  <button id="rotate-y" class="gizmo-control axis-y" title="Girar no eixo Y: arraste para os lados" aria-label="Girar no eixo Y"><b>↻ Y</b><small>0°</small></button>
+  <button id="object-move" class="gizmo-control action" aria-pressed="false"><b>✥</b><span>Mover</span></button>
+  <button id="object-drop" class="gizmo-control action"><b>↓</b><span>Soltar</span></button>
+</div>
 </main>
-<script src="physics.js?v=hands1"></script>
-<script src="objects.js?v=hands1"></script>
-<script src="character.js?v=hands1"></script>
-<script src="game.js?v=hands1"></script>
+<script src="physics.js?v=gizmo1"></script>
+<script src="objects.js?v=gizmo1"></script>
+<script src="character.js?v=gizmo1"></script>
+<script src="gizmo.js?v=gizmo1"></script>
+<script src="game.js?v=gizmo1"></script>
 </body>
 </html>

@@ -69,12 +69,10 @@ function createCharacterRenderer(gl, compile) {
   }
   function animate(phase,strength){
     if(!asset)return;
-    const key=phase.toFixed(4)+'|'+strength.toFixed(4)+'|'+sandbox.revision;
+    const key=phase.toFixed(4)+'|'+strength.toFixed(4)+'|'+sandbox.crouch.toFixed(4);
     if(asset.poseKey===key)return;asset.poseKey=key;
     const {nodes,parent,ib,matrices,skins,meshes}=asset;
     const squat=sandbox.crouch,walk=strength*(1-squat),stride=Math.sin(phase),bounce=(-.055+Math.abs(Math.sin(phase))*.012)*walk-.61*squat;
-    const overrides=new Map(),nameIndex=Object.fromEntries(nodes.map((n,i)=>[n.name,i]));
-    const point=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
     for(let i=0;i<nodes.length;i++){
       const node=nodes[i],name=node.name,side=name.startsWith('L_')?-1:1,cycle=phase+(side<0?0:Math.PI);
       let rx=0,rz=0,bob=0;
@@ -99,37 +97,8 @@ function createCharacterRenderer(gl, compile) {
       if(name.endsWith('_shoulder')){rx=-.22*Math.sin(cycle)*walk;rz=side*.035;}
       if(name.endsWith('_elbow'))rx=.12+.15*Math.max(0,-Math.sin(cycle))*walk;
       if(name.endsWith('_wrist'))rx=-.045;
-      // Finger curl on its own anatomical joint; independent for both hands.
-      const hand=name.startsWith('L_')?'L':'R',grip=sandbox.hands[hand].grip;
-      if(/_(index|middle|ring|little)[123]$/.test(name))rz=-side*grip*({'1':.18,'2':.48,'3':.40}[name.slice(-1)]);
-      if(/_thumb[123]$/.test(name))rx=.18*grip;
-      if(name.endsWith('_shoulder')){
-        const hp=sandbox.handPose(hand);
-        if(hp){
-          const ei=nameIndex[hand+'_elbow'],wi=nameIndex[hand+'_wrist'],upper=nodes[ei].translation,lower=nodes[wi].translation;
-          const shoulder=point(matrices[parent[i]],node.translation),idle=identity();
-          multiply(idle,matrices[parent[i]],localMatrix(node.translation,rx,rz,0));
-          const idleEl=point(idle,upper),idleLower=identity();
-          multiply(idleLower,idle,localMatrix(upper,.12,0,0));
-          const idleW=point(idleLower,lower),desired=V3.mix(idleW,hp.target,hp.blend);
-          const L1=V3.len(upper),L2=V3.len(lower),d=V3.sub(desired,shoulder),dir=V3.unit(d);
-          const dist=Math.max(.08,Math.min(L1+L2-.004,V3.len(d))),along=(L1*L1-L2*L2+dist*dist)/(2*dist);
-          const pole=[side*.75,-.90,-.1],perp=V3.unit(V3.sub(pole,V3.mul(dir,V3.dot(pole,dir))));
-          const elbow=V3.add(shoulder,V3.add(V3.mul(dir,along),V3.mul(perp,Math.sqrt(Math.max(0,L1*L1-along*along)))));
-          const wrist=V3.add(shoulder,V3.mul(dir,dist));
-          const uDir=V3.sub(elbow,shoulder),lDir=V3.sub(wrist,elbow);
-          const qUpper=Q4.fromTo(upper,uDir),qLower=Q4.fromTo(lower,lDir);
-          // Distribute pronation through the forearm instead of twisting only the wrist.
-          const twistedLower=Q4.mul(Q4.fromTo(Q4.rot(hp.q,lower),lDir),hp.q);
-          const smoothLower=Q4.mix(qLower,twistedLower,hp.blend*.78);
-          const twistedUpper=Q4.mul(Q4.fromTo(Q4.rot(smoothLower,upper),uDir),smoothLower);
-          const smoothUpper=Q4.mix(qUpper,twistedUpper,hp.blend*.36);
-          overrides.set(i,Q4.matrix(smoothUpper,shoulder));overrides.set(ei,Q4.matrix(smoothLower,elbow));
-          overrides.set(wi,Q4.matrix(Q4.mix(smoothLower,hp.q,hp.blend),wrist));
-        }
-      }
       const m=localMatrix(node.translation||[0,0,0],rx,rz,bob);
-      if(overrides.has(i))matrices[i].set(overrides.get(i));else if(parent[i]<0)matrices[i].set(m);else multiply(matrices[i],matrices[parent[i]],m);
+      if(parent[i]<0)matrices[i].set(m);else multiply(matrices[i],matrices[parent[i]],m);
       multiply(skins[i],matrices[i],ib.subarray(i*16,i*16+16));
     }
     // CPU skinning works on WebGL 1 devices without large vertex-uniform limits.
