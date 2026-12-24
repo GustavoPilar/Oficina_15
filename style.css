@@ -7,3 +7,5 @@ main{position:fixed;inset:0}
 #crosshair::before,#crosshair::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#575757;border-radius:1px}
 #crosshair::before{width:14px;height:1.5px}
 #crosshair::after{width:1.5px;height:14px}
+
+#crosshair.reachable::before,#crosshair.reachable::after{background:#9a7545}
